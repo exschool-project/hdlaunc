@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HD Enhancer Pro — Upscale & Enhance Foto/Video di Browser</title>
+<meta name="description" content="HD Enhancer Pro: upscale hingga 4K, pertajam, kurangi noise, dan color grading foto & video langsung di perangkat lu. Berbasis WebGL2, tanpa upload, 100% privat.">
+<meta name="theme-color" content="#070a12">
+<meta property="og:title" content="HD Enhancer Pro">
+<meta property="og:description" content="Upscale hingga 4K, pertajam, dan color grading foto & video langsung di browser. Tanpa upload.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3ee'/%3E%3Cstop offset='1' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%230b1020'/%3E%3Cpath d='M9 9v14M23 9v14M9 16h14' stroke='url(%23g)' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#070a12;--bg2:#0b1020;--card:rgba(17,23,40,.72);--card2:rgba(26,34,56,.8);--solid:#111728;
+  --line:rgba(120,140,200,.16);--line2:rgba(120,140,200,.28);
+  --tx:#e9edf9;--mut:#8b96b6;--a:#22d3ee;--b:#8b5cf6;--ok:#34d399;
+  --grad:linear-gradient(120deg,var(--a),var(--b));
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;position:relative;overflow-x:hidden}
+svg.i{width:1.15em;height:1.15em;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- Ambient background ---------- */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(1200px 600px at 50% -10%,#0f1730 0%,var(--bg) 60%)}
+.bg::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:44px 44px;opacity:.35;mask-image:radial-gradient(ellipse at 50% 0%,#000 0%,transparent 70%);-webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 0%,transparent 70%)}
+.orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.38;will-change:transform}
+.o1{width:380px;height:380px;background:#0ea5c6;top:-120px;left:-80px;animation:drift1 22s ease-in-out infinite alternate}
+.o2{width:420px;height:420px;background:#6d3df0;top:30%;right:-140px;animation:drift2 26s ease-in-out infinite alternate}
+.o3{width:320px;height:320px;background:#0b6bd6;bottom:-120px;left:25%;animation:drift3 30s ease-in-out infinite alternate;opacity:.28}
+@keyframes drift1{to{transform:translate(120px,80px) scale(1.15)}}
+@keyframes drift2{to{transform:translate(-140px,-60px) scale(.9)}}
+@keyframes drift3{to{transform:translate(100px,-90px) scale(1.2)}}
+
+/* ---------- Header ---------- */
+header{display:flex;align-items:center;gap:10px;padding:14px 16px;max-width:1500px;margin:auto;flex-wrap:wrap;animation:fadeDown .7s var(--ease) both}
+.brand{display:flex;align-items:center;gap:11px}
+.mark{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--grad);box-shadow:0 6px 24px rgba(34,211,238,.28),inset 0 0 0 1px rgba(255,255,255,.25);position:relative;overflow:hidden}
+.mark svg{width:22px;height:22px;stroke:#06121a;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round;position:relative}
+.mark::after{content:"";position:absolute;inset:-60% auto -60% -40%;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:sweep 4.5s ease-in-out infinite}
+@keyframes sweep{0%,60%{left:-60%}100%{left:130%}}
+.logo{font-weight:800;font-size:18px;letter-spacing:.2px;line-height:1.1}
+.logo span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo small{display:block;font-weight:500;color:var(--mut);font-size:11px;letter-spacing:.3px;margin-top:2px}
+.sp{flex:1}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ok);border:1px solid rgba(52,211,153,.3);background:rgba(52,211,153,.08);padding:5px 10px;border-radius:999px;font-weight:600}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+
+/* ---------- Buttons ---------- */
+.btn{appearance:none;border:1px solid var(--line2);background:var(--card2);color:var(--tx);padding:9px 14px;border-radius:11px;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:7px;text-decoration:none;justify-content:center;position:relative;overflow:hidden;transition:transform .18s var(--ease),border-color .2s,background .2s,box-shadow .25s,color .2s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.btn:hover{border-color:var(--a);box-shadow:0 0 0 3px rgba(34,211,238,.1)}
+.btn:active{transform:scale(.96)}
+.btn.pri{background:var(--grad);border:0;color:#04101a;box-shadow:0 8px 26px rgba(34,211,238,.22)}
+.btn.pri:hover{box-shadow:0 10px 32px rgba(139,92,246,.4);filter:saturate(1.15)}
+.btn.pri::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s var(--ease)}
+.btn.pri:hover::after{transform:translateX(120%)}
+.btn.sm{padding:7px 11px;font-size:12.5px;border-radius:10px}
+.btn.on{border-color:var(--a);color:var(--a);background:rgba(34,211,238,.1)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+
+/* ---------- Layout ---------- */
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;padding:4px 16px 36px;max-width:1500px;margin:auto;align-items:start}
+.glass{background:var(--card);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 20px 50px rgba(0,0,0,.28)}
+.stagewrap{padding:12px;position:sticky;top:10px;z-index:20;animation:rise .8s .1s var(--ease) both}
+.panel{display:flex;flex-direction:column;gap:12px}
+.panel>*{animation:rise .7s var(--ease) both}
+.panel>*:nth-child(1){animation-delay:.18s}.panel>*:nth-child(2){animation-delay:.26s}.panel>*:nth-child(3){animation-delay:.34s}.panel>*:nth-child(4){animation-delay:.42s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+
+/* ---------- Drop zone ---------- */
+.drop{position:relative;border-radius:14px;min-height:380px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px 22px;cursor:pointer;overflow:hidden;transition:background .25s;
+  background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,0))}
+.drop::before{content:"";position:absolute;inset:0;border-radius:14px;padding:1.5px;background:conic-gradient(from var(--ang,0deg),transparent 0 62%,var(--a) 80%,var(--b) 92%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 5s linear infinite;opacity:.9}
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes spin{to{--ang:360deg}}
+.drop::after{content:"";position:absolute;left:0;right:0;height:90px;top:-90px;background:linear-gradient(180deg,transparent,rgba(34,211,238,.13),transparent);animation:scan 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes scan{0%{top:-90px}100%{top:100%}}
+.drop:hover,.drop.over{background:rgba(34,211,238,.05)}
+.dicon{position:relative;width:88px;height:88px;display:grid;place-items:center;margin-bottom:6px;animation:float 4s ease-in-out infinite}
+.dicon::before,.dicon::after{content:"";position:absolute;inset:0;border-radius:26px;border:1px solid var(--a);opacity:0;animation:ring 3s ease-out infinite}
+.dicon::after{animation-delay:1.5s;border-color:var(--b)}
+@keyframes ring{0%{transform:scale(.8);opacity:.7}100%{transform:scale(1.7);opacity:0}}
+@keyframes float{50%{transform:translateY(-8px)}}
+.dicon .box{width:74px;height:74px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,rgba(34,211,238,.18),rgba(139,92,246,.18));border:1px solid var(--line2);box-shadow:0 12px 36px rgba(34,211,238,.18)}
+.dicon svg{width:34px;height:34px;stroke:url(#gradStroke);stroke:var(--a);stroke-width:1.7}
+.drop h2{margin:0;font-size:21px;letter-spacing:.2px}
+.drop p{margin:0;color:var(--mut);max-width:400px;line-height:1.55}
+.feats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.feat{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#c3cbe6;border:1px solid var(--line);background:rgba(255,255,255,.03);padding:6px 11px;border-radius:999px;animation:rise .6s var(--ease) both}
+.feat:nth-child(1){animation-delay:.5s}.feat:nth-child(2){animation-delay:.6s}.feat:nth-child(3){animation-delay:.7s}.feat:nth-child(4){animation-delay:.8s}
+.feat svg{color:var(--a)}
+
+/* ---------- Viewer ---------- */
+#viewer{animation:fadeIn .5s var(--ease)}
+@keyframes fadeIn{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+.scroll{overflow:auto;display:flex;max-height:72vh;border-radius:12px;background:#04060b;border:1px solid var(--line)}
+.stage{margin:auto;position:relative;flex:none;touch-action:pan-x pan-y}
+.stage.cmpon{touch-action:none;cursor:ew-resize}
+canvas{display:block;background:repeating-conic-gradient(#1b1f2e 0% 25%,#141826 0% 50%) 50%/16px 16px}
+.cmp{position:absolute;inset:0;pointer-events:none;display:none}
+.stage.cmpon .cmp{display:block}
+.hl{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 12px rgba(34,211,238,.8)}
+.knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;background:#fff;color:#0a1020;display:grid;place-items:center;box-shadow:0 4px 16px rgba(0,0,0,.55),0 0 0 4px rgba(34,211,238,.35)}
+.knob svg{width:18px;height:18px;stroke-width:2.4}
+.tag{position:absolute;top:10px;background:rgba(5,8,16,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;font-size:10.5px;letter-spacing:.8px;font-weight:700;padding:4px 8px;border-radius:7px;border:1px solid var(--line2)}
+.tag.l{left:10px}.tag.r{right:10px;color:var(--a)}
+.toolbar,.vbar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.vbar{padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025)}
+.vbar input[type=range]{flex:1;min-width:100px}
+.info{color:var(--mut);font-size:12px;flex:1;min-width:140px;font-variant-numeric:tabular-nums;text-align:right}
+.tm{font-variant-numeric:tabular-nums;color:var(--mut);font-size:12px;min-width:84px;text-align:right}
+
+/* ---------- Cards & groups ---------- */
+.card{padding:14px}
+.card h3{margin:0 0 10px;font-size:11.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut);display:flex;align-items:center;gap:8px;font-weight:700}
+.card h3 svg{color:var(--a)}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{border:1px solid var(--line2);background:rgba(255,255,255,.035);color:var(--tx);border-radius:999px;padding:7px 13px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:transform .18s var(--ease),background .2s,border-color .2s,box-shadow .25s}
+.chip:hover{border-color:var(--a);transform:translateY(-1px)}
+.chip:active{transform:scale(.94)}
+.chip.act{background:var(--grad);color:#04101a;border-color:transparent;box-shadow:0 6px 20px rgba(34,211,238,.3);animation:pop .35s var(--ease)}
+@keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+details.grp{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:border-color .25s}
+details.grp[open]{border-color:var(--line2)}
+details.grp>summary{list-style:none;cursor:pointer;padding:13px 15px;font-weight:700;display:flex;align-items:center;justify-content:space-between;transition:background .2s}
+details.grp>summary:hover{background:rgba(255,255,255,.03)}
+details.grp>summary::-webkit-details-marker{display:none}
+.st{display:inline-flex;align-items:center;gap:10px}
+.st .si{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(145deg,rgba(34,211,238,.16),rgba(139,92,246,.16));color:var(--a);border:1px solid var(--line)}
+.st .si svg{width:16px;height:16px}
+details.grp>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translateY(-2px);transition:transform .3s var(--ease),border-color .2s}
+details.grp[open]>summary::after{transform:rotate(225deg) translateY(-2px);border-color:var(--a)}
+details.grp[open] .body{animation:slideIn .4s var(--ease)}
+@keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+details.grp .body{padding:2px 15px 14px}
+.sl{margin:8px 0 3px}
+.sh{display:flex;justify-content:space-between;align-items:center;font-size:12.5px}
+.sn{cursor:pointer;color:#cdd5ee;transition:color .2s}
+.sn:hover{color:var(--a)}
+.sv{color:var(--a);font-variant-numeric:tabular-nums;font-size:12px;font-weight:700}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:#262f4d;border-radius:4px}
+input[type=range]::-moz-range-track{height:4px;background:#262f4d;border-radius:4px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:var(--grad);border:2px solid #fff;box-shadow:0 2px 10px rgba(34,211,238,.45);transition:transform .15s}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--grad);border:2px solid #fff}
+select{width:100%;background:rgba(255,255,255,.04);color:var(--tx);border:1px solid var(--line2);border-radius:10px;padding:10px;font:inherit;transition:border-color .2s}
+select:focus{outline:0;border-color:var(--a)}
+select option{background:#111728;color:var(--tx)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.row label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:5px}
+.hint{color:var(--mut);font-size:12px;line-height:1.5;margin:10px 0 0}
+.prog{height:8px;background:#1b2340;border-radius:6px;overflow:hidden;margin-top:10px;display:none;position:relative}
+.prog i{display:block;height:100%;width:0;background:var(--grad);position:relative;transition:width .2s}
+.prog i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:shim 1.2s linear infinite}
+@keyframes shim{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+
+/* ---------- Modal / toast / busy ---------- */
+.modal{position:fixed;inset:0;background:rgba(3,5,10,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:100;padding:14px}
+.modal.show{display:flex;animation:fadeBg .3s}
+.modal.show .mbox{animation:zoomIn .4s var(--ease)}
+@keyframes fadeBg{from{opacity:0}to{opacity:1}}
+@keyframes zoomIn{from{opacity:0;transform:scale(.92) translateY(14px)}to{opacity:1;transform:none}}
+.mbox{background:var(--solid);border:1px solid var(--line2);border-radius:18px;padding:14px;max-width:min(96vw,900px);max-height:94vh;overflow:auto;width:100%;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.mbox img,.mbox video{max-width:100%;max-height:60vh;display:block;margin:auto;border-radius:12px}
+.mrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.mrow .btn{flex:1}
+.overlay{position:fixed;inset:0;background:rgba(7,10,18,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;flex-direction:column;gap:12px;align-items:center;justify-content:center;font-size:20px;font-weight:700;z-index:90;pointer-events:none}
+.overlay::before{content:"";position:absolute;inset:14px;border:2px dashed var(--a);border-radius:20px;animation:dash 1.2s ease-in-out infinite alternate}
+@keyframes dash{from{opacity:.4}to{opacity:1}}
+.overlay svg{width:48px;height:48px;color:var(--a);animation:float 1.6s ease-in-out infinite}
+.overlay.show{display:flex}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:rgba(13,18,32,.95);border:1px solid var(--line2);color:var(--tx);padding:11px 18px;border-radius:12px;z-index:120;display:none;max-width:90vw;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.5);backdrop-filter:blur(10px)}
+#toast[style*="block"]{animation:toastIn .35s var(--ease)}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
+#busy{position:fixed;inset:0;background:rgba(3,5,10,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:110;font-weight:700}
+#busy.show{display:flex}
+#busy .card{display:flex;align-items:center;gap:12px;padding:16px 22px;background:var(--solid);border:1px solid var(--line2);border-radius:16px;animation:zoomIn .3s var(--ease)}
+.spin{width:22px;height:22px;animation:rot 1s linear infinite;color:var(--a)}
+@keyframes rot{to{transform:rotate(360deg)}}
+.noselect{user-select:none;-webkit-user-select:none;touch-action:none}
+footer{max-width:1500px;margin:0 auto;padding:0 16px 28px;color:var(--mut);font-size:12px;text-align:center}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#2a3454;border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+
+@media(max-width:900px){
+ .app{grid-template-columns:1fr;padding:0 10px 30px}
+ .scroll{max-height:40vh}
+ .stagewrap{padding:9px;top:6px}
+ .drop{min-height:300px}
+ .badge{display:none}
+ header{padding:12px 10px}
+}
+@media(max-width:520px){header .btn .lb{display:none}header .btn{padding:10px 11px}.logo small{font-size:10px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-wand" viewBox="0 0 24 24"><path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M12.2 6.2 11 5M3 21l9-9M12.2 11.8 11 13"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></symbol>
+    <symbol id="i-4k" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 9v3.5h3M10 9v6M13.5 9v6M13.5 12l3-3M13.5 12l3 3"/></symbol>
+    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M7 9v6M17 9v6" opacity=".5"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+    <symbol id="i-rotl" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 3 6.7"/><path d="M3 5v5h5"/></symbol>
+    <symbol id="i-rotr" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 0-3 6.7"/><path d="M21 5v5h-5"/></symbol>
+    <symbol id="i-fliph" viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 3"/><path d="M8 7 3 17h5zM16 7l5 10h-5z"/></symbol>
+    <symbol id="i-flipv" viewBox="0 0 24 24"><path d="M3 12h18" stroke-dasharray="2 3"/><path d="M7 8 17 3v5zM7 16l10 5v-5z" transform="translate(0 0)"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-detail" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.9 2-2 0-.6-.3-1-.6-1.5-.3-.4-.4-.8-.4-1.2 0-1.1.9-2 2-2h2.3A3.7 3.7 0 0 0 21 10.6C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></symbol>
+    <symbol id="i-fx" viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17v4M17 19h4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5"/><path d="M4 18v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9 5 6M22 9l-5 6"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+    <symbol id="i-spin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" opacity=".2"/><path d="M21 12a9 9 0 0 0-9-9"/></symbol>
+  </defs>
+</svg>
+
+<header>
+  <div class="brand">
+    <div class="mark"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5v14M6 12h12"/></svg></div>
+    <div class="logo"><span>HD Enhancer</span> Pro<small>Foto &amp; Video Upscaler</small></div>
+  </div>
+  <div class="sp"></div>
+  <span class="badge"><i class="dot"></i>Diproses lokal, tanpa upload</span>
+  <button class="btn" id="openBtn"><svg class="i"><use href="#i-folder"/></svg><span class="lb">Buka File</span></button>
+  <button class="btn" id="autoBtn"><svg class="i"><use href="#i-wand"/></svg><span class="lb">Auto</span></button>
+  <button class="btn" id="resetBtn"><svg class="i"><use href="#i-reset"/></svg><span class="lb">Reset</span></button>
+</header>
+
+<div class="app">
+  <section class="stagewrap glass">
+    <div class="drop" id="drop">
+      <div class="dicon"><div class="box"><svg class="i"><use href="#i-upload"/></svg></div></div>
+      <h2>Drop foto atau video di sini</h2>
+      <p>Atau tap buat pilih file. Bisa juga paste gambar (Ctrl+V). Semua diproses di perangkat lu, nggak ada yang diupload.</p>
+      <div class="feats">
+        <span class="feat"><svg class="i"><use href="#i-cpu"/></svg>WebGL2</span>
+        <span class="feat"><svg class="i"><use href="#i-4k"/></svg>Upscale s/d 4K</span>
+        <span class="feat"><svg class="i"><use href="#i-film"/></svg>Foto &amp; Video</span>
+        <span class="feat"><svg class="i"><use href="#i-shield"/></svg>100% Privat</span>
+      </div>
+    </div>
+    <div id="viewer" style="display:none">
+      <div class="scroll" id="scroll">
+        <div class="stage" id="stage">
+          <canvas id="cv"></canvas>
+          <div class="cmp" id="cmp"><span class="tag l">ASLI</span><span class="tag r">HASIL</span><div class="hl" id="hl"><div class="knob"><svg class="i" viewBox="0 0 24 24"><path d="M8 7 3 12l5 5M16 7l5 5-5 5"/></svg></div></div></div>
+        </div>
+      </div>
+      <div class="vbar" id="vbar" style="display:none">
+        <button class="btn sm" id="playBtn"><svg class="i"><use href="#i-pause"/></svg></button>
+        <input type="range" id="seek" min="0" max="1000" value="0">
+        <span class="tm" id="tm">0:00 / 0:00</span>
+        <button class="btn sm" id="muteBtn"><svg class="i"><use href="#i-mute"/></svg></button>
+      </div>
+      <div class="toolbar">
+        <button class="btn sm" id="cmpBtn"><svg class="i"><use href="#i-compare"/></svg>Bandingkan</button>
+        <button class="btn sm noselect" id="holdBtn"><svg class="i"><use href="#i-eye"/></svg>Tahan: Asli</button>
+        <button class="btn sm" id="viewBtn"><svg class="i"><use href="#i-zoom"/></svg>1:1</button>
+        <span class="info" id="info"></span>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="card glass">
+      <h3><svg class="i"><use href="#i-sliders"/></svg>Preset</h3>
+      <div class="chips" id="presets"></div>
+    </div>
+
+    <details class="grp" open>
+      <summary><span class="st"><span class="si"><svg class="i"><use href="#i-bolt"/></svg></span>Resolusi &amp; Transform</span></summary>
+      <div class="body">
+        <div class="row">
+          <label>Resolusi hasil
+            <select id="scaleSel">
+              <option value="1">Asli (1×)</option>
+              <option value="1.5">1.5×</option>
+              <option value="2" selected>2× HD</option>
+              <option value="3">3× Ultra</option>
+              <option value="4">4× Max</option>
+              <option value="h1080">Min. Full HD (1920)</option>
+              <option value="h1440">Min. 2K (2560)</option>
+              <option value="h2160">Min. 4K (3840)</option>
+            </select>
+          </label>
+          <label>Metode upscale
+            <select id="filterSel">
+              <option value="0">Bilinear (cepat)</option>
+              <option value="1" selected>Bicubic (halus)</option>
+              <option value="2">Lanczos (paling tajam)</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <button class="btn sm" id="rotL"><svg class="i"><use href="#i-rotl"/></svg>Putar kiri</button>
+          <button class="btn sm" id="rotR"><svg class="i"><use href="#i-rotr"/></svg>Putar kanan</button>
+          <button class="btn sm" id="flipH"><svg class="i"><use href="#i-fliph"/></svg>Flip H</button>
+          <button class="btn sm" id="flipV"><svg class="i"><use href="#i-flipv"/></svg>Flip V</button>
+        </div>
+        <p class="hint">Resolusi otomatis dibatasi sesuai kemampuan perangkat (video maks ±4K). Tap nama slider buat reset slider itu.</p>
+      </div>
+    </details>
+
+    <div id="groups" style="display:flex;flex-direction:column;gap:12px"></div>
+
+    <details class="grp" open>
+      <summary><span class="st"><span class="si"><svg class="i"><use href="#i-save"/></svg></span>Export</span></summary>
+      <div class="body">
+        <div class="row">
+          <label>Format foto
+            <select id="fmtSel"><option value="png">PNG (lossless)</option><option value="jpg" selected>JPG</option><option value="webp">WebP</option></select>
+          </label>
+          <label>Kualitas foto
+            <select id="qSel"><option value="1">100%</option><option value="0.95" selected>95%</option><option value="0.9">90%</option><option value="0.8">80%</option></select>
+          </label>
+        </div>
+        <div class="row" id="vidOpts" style="display:none">
+          <label>Bitrate video
+            <select id="mbSel"><option value="6">6 Mbps</option><option value="12" selected>12 Mbps</option><option value="20">20 Mbps</option><option value="35">35 Mbps</option><option value="60">60 Mbps</option></select>
+          </label>
+          <label>FPS
+            <select id="fpsSel"><option value="24">24</option><option value="30" selected>30</option><option value="60">60</option></select>
+          </label>
+        </div>
+        <div class="row" style="grid-template-columns:1fr">
+          <button class="btn pri" id="expImg"><svg class="i"><use href="#i-save"/></svg>Simpan Foto HD</button>
+          <button class="btn pri" id="expVid" style="display:none"><svg class="i"><use href="#i-film"/></svg>Ekspor Video HD</button>
+          <button class="btn" id="expCancel" style="display:none"><svg class="i"><use href="#i-x"/></svg>Batalkan ekspor</button>
+        </div>
+        <div class="prog" id="prog"><i id="progBar"></i></div>
+        <p class="hint" id="expHint">Ekspor video jalan real-time (sepanjang durasi video). Jangan pindah tab atau kunci layar selama proses.</p>
+      </div>
+    </details>
+  </aside>
+</div>
+
+<footer>HD Enhancer Pro &middot; semua pemrosesan berjalan di perangkat lu</footer>
+
+<div class="overlay" id="ovl"><svg class="i"><use href="#i-upload"/></svg>Lepaskan file di sini</div>
+<div class="modal" id="modal">
+  <div class="mbox">
+    <div id="mcontent"></div>
+    <p class="hint" id="minfo" style="text-align:center"></p>
+    <div class="mrow">
+      <a class="btn pri" id="mdl" download><svg class="i"><use href="#i-save"/></svg>Unduh</a>
+      <button class="btn" id="mshare" style="display:none"><svg class="i"><use href="#i-share"/></svg>Bagikan</button>
+      <button class="btn" id="mclose">Tutup</button>
+    </div>
+    <p class="hint">Kalau tombol unduh nggak jalan di aplikasi lu, tekan lama gambarnya terus pilih Simpan, atau buka halaman ini di browser.</p>
+  </div>
+</div>
+<div id="busy"><div class="card"><svg class="i spin"><use href="#i-spin"/></svg><span id="busyMsg">Memproses…</span></div></div>
+<div id="toast"></div>
+<input type="file" id="file" accept="image/*,video/*" style="display:none">
+
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const TOUCH=matchMedia('(pointer:coarse)').matches;
+const IC=n=>'<svg class="i"><use href="#i-'+n+'"/></svg>';
+const setBtn=(sel,icon,label)=>{$(sel).innerHTML=IC(icon)+(label?label:'');};
+
+/* ---------- Slider config ---------- */
+const GROUPS=[
+ {title:'Detail & Ketajaman',ic:'detail',open:true,items:[
+  {k:'sharp',l:'Ketajaman (Sharpen)',min:0,max:3,step:.01,def:0},
+  {k:'radius',l:'Radius ketajaman',min:.3,max:3,step:.01,def:1},
+  {k:'thr',l:'Ambang (lindungi dari noise)',min:0,max:1,step:.01,def:0},
+  {k:'tex',l:'Tekstur',min:-1,max:2,step:.01,def:0},
+  {k:'clarity',l:'Kejernihan (Clarity)',min:-1,max:2,step:.01,def:0},
+  {k:'clrad',l:'Radius clarity',min:1,max:12,step:.1,def:4},
+  {k:'dehaze',l:'Dehaze (hilangkan kabut)',min:0,max:1,step:.01,def:0},
+  {k:'dn',l:'Kurangi noise',min:0,max:1,step:.01,def:0}]},
+ {title:'Cahaya',ic:'sun',open:false,items:[
+  {k:'exp',l:'Exposure',min:-2,max:2,step:.01,def:0},
+  {k:'bri',l:'Brightness',min:-.5,max:.5,step:.01,def:0},
+  {k:'con',l:'Kontras',min:-1,max:1,step:.01,def:0},
+  {k:'hi',l:'Highlights',min:-1,max:1,step:.01,def:0},
+  {k:'sh',l:'Shadows',min:-1,max:1,step:.01,def:0},
+  {k:'wh',l:'Whites',min:-1,max:1,step:.01,def:0},
+  {k:'bl',l:'Blacks',min:-1,max:1,step:.01,def:0},
+  {k:'gam',l:'Gamma',min:.5,max:2,step:.01,def:1}]},
+ {title:'Warna',ic:'palette',open:false,items:[
+  {k:'sat',l:'Saturasi',min:-1,max:1,step:.01,def:0},
+  {k:'vib',l:'Vibrance',min:-1,max:1,step:.01,def:0},
+  {k:'temp',l:'Suhu (dingin / hangat)',min:-1,max:1,step:.01,def:0},
+  {k:'tint',l:'Tint (hijau / magenta)',min:-1,max:1,step:.01,def:0},
+  {k:'hue',l:'Hue (°)',min:-180,max:180,step:1,def:0}]},
+ {title:'Efek',ic:'fx',open:false,items:[
+  {k:'bw',l:'Hitam putih',min:0,max:1,step:.01,def:0},
+  {k:'sepia',l:'Sepia',min:0,max:1,step:.01,def:0},
+  {k:'fade',l:'Fade / Matte',min:0,max:1,step:.01,def:0},
+  {k:'vig',l:'Vignette (−putih / +gelap)',min:-1,max:1,step:.01,def:0},
+  {k:'grain',l:'Grain film',min:0,max:1,step:.01,def:0}]}
+];
+const PRESETS={
+ 'Asli':{_scale:'1'},
+ 'HD':{sharp:.7,clarity:.35,dn:.15,con:.05,vib:.1,_scale:'2'},
+ 'HD+':{sharp:1.0,thr:.02,tex:.35,clarity:.6,dn:.25,con:.08,vib:.2,sh:.15,hi:-.1,_scale:'2'},
+ 'Ultra HD+':{sharp:1.5,radius:1.1,thr:.03,tex:.6,clarity:.9,clrad:5,dehaze:.15,dn:.35,con:.12,vib:.3,sat:.05,sh:.2,hi:-.15,_scale:'4'},
+ 'Natural':{sharp:.5,clarity:.25,dn:.12,vib:.08,_scale:'2'},
+ 'Potret':{sharp:.6,tex:-.15,clarity:.2,dn:.4,vib:.15,temp:.08,sh:.12,_scale:'2'},
+ 'Cinematic':{sharp:.6,clarity:.4,con:.2,sat:-.1,temp:-.08,fade:.2,vig:.35,hi:-.2,sh:.1,grain:.15,_scale:'2'},
+ 'Vivid':{sharp:.8,clarity:.4,sat:.3,vib:.4,con:.12,_scale:'2'},
+ 'Hangat':{sharp:.6,clarity:.3,temp:.3,tint:.05,sat:.1,_scale:'2'},
+ 'Dingin':{sharp:.6,clarity:.3,temp:-.3,sat:.05,_scale:'2'},
+ 'B&W':{sharp:.9,clarity:.6,bw:1,con:.25,grain:.2,_scale:'2'},
+ 'Matte':{sharp:.5,fade:.4,con:-.05,sat:-.1,vib:.1,_scale:'2'},
+ 'Malam':{sharp:.5,clarity:.3,exp:.6,sh:.5,hi:-.3,dn:.6,vib:.2,_scale:'2'}
+};
+
+const KEYS=[],P={},UI={};
+GROUPS.forEach(g=>g.items.forEach(i=>KEYS.push(i.k)));
+const state={scale:'2',filter:'1',rot:0,fh:0,fv:0,fmt:'jpg',q:.95,mbps:12,fps:30,view:'fit',cmp:false,split:.5,hold:false};
+
+/* ---------- Build UI ---------- */
+const fmtV=(v,it)=>it.step>=1?String(Math.round(v)):(+v).toFixed(2);
+const groupsEl=$('#groups');
+GROUPS.forEach(g=>{
+  const d=document.createElement('details');d.className='grp';if(g.open)d.open=true;
+  d.innerHTML='<summary><span class="st"><span class="si">'+IC(g.ic)+'</span>'+g.title+'</span></summary><div class="body"></div>';
+  const body=d.querySelector('.body');
+  g.items.forEach(it=>{
+    P[it.k]=it.def;
+    const row=document.createElement('div');row.className='sl';
+    row.innerHTML='<div class="sh"><span class="sn" title="Tap buat reset">'+it.l+'</span><b class="sv"></b></div><input type="range" min="'+it.min+'" max="'+it.max+'" step="'+it.step+'" value="'+it.def+'">';
+    const inp=row.querySelector('input'),sv=row.querySelector('.sv');
+    const upd=()=>{sv.textContent=fmtV(P[it.k],it)};
+    inp.addEventListener('input',()=>{P[it.k]=+inp.value;upd();setActive(null);schedule();});
+    row.querySelector('.sn').addEventListener('click',()=>{P[it.k]=it.def;inp.value=it.def;upd();setActive(null);schedule();});
+    UI[it.k]={inp,upd,def:it.def};upd();body.appendChild(row);
+  });
+  groupsEl.appendChild(d);
+});
+function setParams(obj){
+  KEYS.forEach(k=>{const v=obj&&obj[k]!==undefined?obj[k]:UI[k].def;P[k]=v;UI[k].inp.value=v;UI[k].upd();});
+}
+const presetsEl=$('#presets');
+Object.keys(PRESETS).forEach(n=>{
+  const b=document.createElement('button');b.className='chip';b.textContent=n;b.dataset.n=n;b.style.animation='rise .5s '+(.3+Object.keys(PRESETS).indexOf(n)*.035)+'s var(--ease) both';
+  b.addEventListener('click',()=>applyPreset(n));presetsEl.appendChild(b);
+});
+function setActive(n){presetsEl.querySelectorAll('.chip').forEach(c=>c.classList.toggle('act',c.dataset.n===n));}
+function syncSelects(){$('#scaleSel').value=state.scale;$('#filterSel').value=state.filter;}
+function applyPreset(n){
+  const p=PRESETS[n];setParams(p);
+  if(p._scale){state.scale=p._scale;syncSelects();}
+  setActive(n);schedule();
+}
+
+/* ---------- Toast / busy ---------- */
+let toastT=0;
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',3800);}
+function setBusy(on,m){$('#busy').classList.toggle('show',on);if(m)$('#busyMsg').textContent=m;}
+
+/* ---------- WebGL ---------- */
+const cv=$('#cv');
+const gl=cv.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true,premultipliedAlpha:false,alpha:false});
+if(!gl){toast('Browser/perangkat ini nggak support WebGL2. Coba Chrome/Safari terbaru.');}
+
+const VS=`#version 300 es
+void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.0-1.0,0.0,1.0);}`;
+
+const FS_A=`#version 300 es
+precision highp float;
+uniform sampler2D u_tex;
+uniform vec2 u_src,u_out,u_flip;
+uniform float u_filter,u_rot,u_down;
+out vec4 outColor;
+float cr(float x){x=abs(x);if(x<1.0)return 1.5*x*x*x-2.5*x*x+1.0;if(x<2.0)return -0.5*x*x*x+2.5*x*x-4.0*x+2.0;return 0.0;}
+float lz(float x){x=abs(x);if(x<1e-4)return 1.0;if(x>=3.0)return 0.0;float a=3.14159265*x;return 3.0*sin(a)*sin(a/3.0)/(a*a);}
+vec3 T(vec2 p){return textureLod(u_tex,(p+0.5)/u_src,0.0).rgb;}
+void main(){
+  vec2 uv=vec2(gl_FragCoord.x/u_out.x,1.0-gl_FragCoord.y/u_out.y);
+  if(u_flip.x>0.5)uv.x=1.0-uv.x;
+  if(u_flip.y>0.5)uv.y=1.0-uv.y;
+  vec2 s=uv;
+  if(u_rot>2.5)s=vec2(1.0-uv.y,uv.x);
+  else if(u_rot>1.5)s=vec2(1.0-uv.x,1.0-uv.y);
+  else if(u_rot>0.5)s=vec2(uv.y,1.0-uv.x);
+  vec3 col;
+  if(u_down>0.5||u_filter<0.5){
+    col=texture(u_tex,s).rgb;
+  }else{
+    vec2 p=s*u_src-0.5;vec2 i=floor(p);vec2 f=p-i;
+    vec3 acc=vec3(0.0);float ws=0.0;
+    if(u_filter<1.5){
+      for(int y=-1;y<=2;y++){float wy=cr(float(y)-f.y);
+        for(int x=-1;x<=2;x++){float w=cr(float(x)-f.x)*wy;acc+=T(i+vec2(float(x),float(y)))*w;ws+=w;}}
+    }else{
+      for(int y=-2;y<=3;y++){float wy=lz(float(y)-f.y);
+        for(int x=-2;x<=3;x++){float w=lz(float(x)-f.x)*wy;acc+=T(i+vec2(float(x),float(y)))*w;ws+=w;}}
+    }
+    col=acc/ws;
+  }
+  outColor=vec4(clamp(col,0.0,1.0),1.0);
+}`;
+
+const FS_B=`#version 300 es
+precision highp float;
+uniform sampler2D u_img;
+uniform vec2 u_out;
+uniform float u_scale,u_split,u_seed;
+uniform float u_sharp,u_radius,u_thr,u_tex,u_clarity,u_clrad,u_dehaze,u_dn;
+uniform float u_exp,u_bri,u_con,u_hi,u_sh,u_wh,u_bl,u_gam;
+uniform float u_sat,u_vib,u_temp,u_tint,u_hue;
+uniform float u_bw,u_sepia,u_fade,u_vig,u_grain;
+out vec4 outColor;
+const vec3 LW=vec3(0.2126,0.7152,0.0722);
+float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+vec3 S(vec2 uv,float lod){return textureLod(u_img,uv,lod).rgb;}
+void main(){
+  vec2 px=1.0/u_out;
+  vec2 uv=gl_FragCoord.xy*px;
+  vec3 c0=S(uv,0.0);
+  if(uv.x<u_split){outColor=vec4(c0,1.0);return;}
+  vec3 c=c0;
+
+  // --- denoise + sharpen + texture ---
+  if(u_sharp>0.001||u_dn>0.001||abs(u_tex)>0.001){
+    float sp=max(0.6,u_radius*u_scale*0.55);
+    float lod=max(0.0,log2(sp)-0.5);
+    float sig=mix(0.0006,0.03,u_dn);
+    vec3 g=vec3(0.0),b=vec3(0.0);float gw=0.0,bw=0.0;
+    for(int j=-2;j<=2;j++){for(int i=-2;i<=2;i++){
+      vec2 o=vec2(float(i),float(j));
+      float w=exp(-dot(o,o)*0.35);
+      vec3 s=S(uv+o*px*sp,lod);
+      g+=s*w;gw+=w;
+      vec3 d=s-c0;float wb=w*exp(-dot(d,d)/sig);
+      b+=s*wb;bw+=wb;
+    }}
+    g/=gw;b/=max(bw,1e-5);
+    vec3 base=mix(c0,b,clamp(u_dn*1.4,0.0,1.0));
+    vec3 det=clamp(base-g,-0.3,0.3);
+    float dl=abs(dot(det,LW));
+    float tm=u_thr>0.0?smoothstep(u_thr*0.1,u_thr*0.1+0.02,dl):1.0;
+    float low=1.0-smoothstep(0.02,0.12,dl);
+    c=base+det*(u_sharp*2.2*tm+u_tex*1.8*low);
+  }
+
+  // --- clarity + dehaze ---
+  if(abs(u_clarity)>0.001||u_dehaze>0.001){
+    float cs=max(2.0,u_clrad*u_scale);
+    float lodC=log2(cs*1.2);
+    float st=exp2(lodC)*0.75;
+    vec3 L=vec3(0.0);float lw=0.0;
+    for(int j=-1;j<=1;j++){for(int i=-1;i<=1;i++){
+      vec2 o=vec2(float(i),float(j));float w=exp(-dot(o,o)*0.5);
+      L+=S(uv+o*px*st,lodC)*w;lw+=w;
+    }}
+    L/=lw;
+    float lum=dot(c,LW);
+    float m=clamp(1.0-pow(abs(lum-0.5)*2.0,2.0),0.2,1.0);
+    c+=(c-L)*u_clarity*1.1*m;
+    if(u_dehaze>0.001){float mn=min(L.r,min(L.g,L.b));float d=u_dehaze*mn*0.9;c=(c-d)/(1.0-d);}
+  }
+
+  // --- tone ---
+  c*=exp2(u_exp);
+  c+=u_bri;
+  float b0=-u_bl*0.2,w0=1.0-u_wh*0.2;
+  c=(c-b0)/(w0-b0);
+  c=(c-0.5)*max(0.0,1.0+u_con)+0.5;
+  float lum=dot(c,LW);
+  float sm=pow(clamp(1.0-lum,0.0,1.0),2.0),hm=pow(clamp(lum,0.0,1.0),2.0);
+  c+=u_sh*0.28*sm+u_hi*0.28*hm;
+  c=pow(max(c,vec3(0.0)),vec3(1.0/u_gam));
+
+  // --- color ---
+  c.r*=1.0+u_temp*0.25+u_tint*0.05;
+  c.b*=1.0-u_temp*0.25+u_tint*0.05;
+  c.g*=1.0-u_tint*0.12;
+  lum=dot(c,LW);
+  float st2=clamp(max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)),0.0,1.0);
+  c=mix(vec3(lum),c,1.0+u_sat);
+  c=mix(vec3(lum),c,1.0+u_vib*(1.0-st2));
+  if(abs(u_hue)>0.01){
+    float a=radians(u_hue);float cs2=cos(a),sn=sin(a);vec3 k=vec3(0.57735);
+    c=c*cs2+cross(k,c)*sn+k*dot(k,c)*(1.0-cs2);
+  }
+
+  // --- efek ---
+  lum=dot(c,LW);
+  c=mix(c,vec3(lum),u_bw);
+  vec3 sep=vec3(dot(c,vec3(.393,.769,.189)),dot(c,vec3(.349,.686,.168)),dot(c,vec3(.272,.534,.131)));
+  c=mix(c,sep,u_sepia);
+  c=c*(1.0-u_fade*0.25)+u_fade*0.1;
+  float d=length(uv-0.5)*1.414;
+  float v=smoothstep(0.4,1.1,d);
+  if(u_vig>=0.0)c*=1.0-u_vig*v;else c=mix(c,vec3(1.0),-u_vig*v*0.8);
+  float gs=max(1.0,u_scale*0.5);
+  float n=hash(floor(gl_FragCoord.xy/gs)+u_seed)-0.5;
+  float lm=dot(c,LW);
+  c+=n*u_grain*0.3*(1.0-abs(lm-0.5)*1.2);
+
+  outColor=vec4(clamp(c,0.0,1.0),1.0);
+}`;
+
+let progA,progB,locA,locB,srcTex,fboTex=null,fbo=null,fboW=0,fboH=0;
+function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+function mkProg(fs){const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,VS));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p;}
+function locs(p,names){const o={};names.forEach(n=>o[n]=gl.getUniformLocation(p,n));return o;}
+if(gl){
+  try{
+    progA=mkProg(FS_A);progB=mkProg(FS_B);
+    locA=locs(progA,['u_tex','u_src','u_out','u_flip','u_filter','u_rot','u_down']);
+    locB=locs(progB,['u_img','u_out','u_scale','u_split','u_seed'].concat(KEYS.map(k=>'u_'+k)));
+    srcTex=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,srcTex);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  }catch(e){toast('Shader error: '+e.message);console.error(e);}
+}
+function ensureFbo(w,h){
+  if(fbo&&fboW===w&&fboH===h)return;
+  if(fboTex)gl.deleteTexture(fboTex);
+  if(fbo)gl.deleteFramebuffer(fbo);
+  fboTex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,fboTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  fbo=gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,fboTex,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  fboW=w;fboH=h;
+}
+
+/* ---------- Source ---------- */
+const video=document.createElement('video');
+video.playsInline=true;video.muted=true;video.loop=true;video.preload='auto';
+video.setAttribute('playsinline','');
+video.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+document.body.appendChild(video);
+let bmp=null,isVideo=false,hasSrc=false,srcW=0,srcH=0,texDirty=false,exporting=false,curURL=null,firstLoad=true;
+
+function uploadSource(){
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D,srcTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,isVideo?video:bmp);
+  gl.generateMipmap(gl.TEXTURE_2D);
+}
+function calcOut(){
+  if(!hasSrc)return{w:0,h:0,s:1,sw:0,sh:0,capped:false};
+  const rd=state.rot%2===1;
+  const sw=rd?srcH:srcW,sh=rd?srcW:srcH;
+  let s;const v=state.scale;
+  if(v[0]==='h'){const t={h1080:1920,h1440:2560,h2160:3840}[v];s=Math.max(1,t/Math.max(sw,sh));}else s=+v;
+  let w=sw*s,h=sh*s;
+  const maxTex=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),isVideo?4096:8192);
+  const cap=isVideo?9e6:(TOUCH?16e6:36e6);
+  const k=Math.min(1,maxTex/Math.max(w,h),Math.sqrt(cap/(w*h)));
+  const capped=k<1&&(w*h>cap*0.98||Math.max(w,h)>maxTex);
+  w=Math.max(2,Math.round(w*k));h=Math.max(2,Math.round(h*k));
+  if(isVideo){w-=w%2;h-=h%2;}
+  return{w,h,s:w/sw,sw,sh,capped};
+}
+
+function renderFrame(w,h,opt){
+  if(!hasSrc||!progA)return false;
+  opt=opt||{};
+  if(isVideo){if(video.readyState<2)return false;}
+  try{
+    if(isVideo||texDirty){uploadSource();texDirty=false;}
+  }catch(e){return false;}
+  if(cv.width!==w)cv.width=w;
+  if(cv.height!==h)cv.height=h;
+  ensureFbo(w,h);
+  const rd=state.rot%2===1;
+  const sdw=rd?srcH:srcW;
+  // Pass A: resample
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+  gl.viewport(0,0,w,h);
+  gl.useProgram(progA);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,srcTex);
+  gl.uniform1i(locA.u_tex,0);
+  gl.uniform2f(locA.u_src,srcW,srcH);
+  gl.uniform2f(locA.u_out,w,h);
+  gl.uniform2f(locA.u_flip,state.fh,state.fv);
+  gl.uniform1f(locA.u_filter,+state.filter);
+  gl.uniform1f(locA.u_rot,state.rot);
+  gl.uniform1f(locA.u_down,(w<sdw*0.999)?1:0);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.bindTexture(gl.TEXTURE_2D,fboTex);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  // Pass B: enhance
+  gl.viewport(0,0,w,h);
+  gl.useProgram(progB);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,fboTex);
+  gl.uniform1i(locB.u_img,0);
+  gl.uniform2f(locB.u_out,w,h);
+  gl.uniform1f(locB.u_scale,w/sdw);
+  gl.uniform1f(locB.u_split,opt.split===undefined?-1:opt.split);
+  gl.uniform1f(locB.u_seed,opt.seed||0);
+  KEYS.forEach(k=>gl.uniform1f(locB['u_'+k],P[k]));
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  return true;
+}
+
+/* ---------- Preview layout ---------- */
+const scrollEl=$('#scroll'),stageEl=$('#stage');
+let lastDimKey='';
+function previewDims(){
+  const o=calcOut();
+  let bw,bh,cssW,cssH;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  if(state.view==='fit'){
+    const cw=scrollEl.clientWidth||Math.min(window.innerWidth-40,700);
+    const maxH=window.innerHeight*(window.innerWidth<=900?0.37:0.7);
+    const fs=Math.min(cw/o.w,maxH/o.h);
+    cssW=Math.max(40,Math.floor(o.w*fs));cssH=Math.max(40,Math.floor(o.h*fs));
+    bw=Math.min(o.w,Math.round(cssW*dpr));bh=Math.max(2,Math.round(bw*o.h/o.w));
+  }else{
+    const k=Math.min(1,4096/Math.max(o.w,o.h),Math.sqrt(16e6/(o.w*o.h)));
+    bw=Math.max(2,Math.round(o.w*k));bh=Math.max(2,Math.round(o.h*k));
+    cssW=bw/dpr;cssH=bh/dpr;
+  }
+  const key=cssW+'x'+cssH;
+  if(key!==lastDimKey){
+    lastDimKey=key;
+    stageEl.style.width=cssW+'px';stageEl.style.height=cssH+'px';
+    cv.style.width=cssW+'px';cv.style.height=cssH+'px';
+  }
+  return{bw,bh,o};
+}
+function effSplit(){return state.hold?1.1:(state.cmp?state.split:-1);}
+let lastInfo='';
+function renderPreview(){
+  if(!hasSrc||exporting)return;
+  const d=previewDims();
+  renderFrame(d.bw,d.bh,{split:effSplit(),seed:isVideo?Math.floor(video.currentTime*60):0});
+  const o=d.o;
+  const txt=(isVideo?'Video ':'Foto ')+srcW+'×'+srcH+' ke '+o.w+'×'+o.h+' ('+o.s.toFixed(2)+'×)'+(o.capped?' • dibatasi perangkat':'');
+  if(txt!==lastInfo){lastInfo=txt;$('#info').textContent=txt;}
+}
+let pend=false;
+function schedule(){
+  if(pend||exporting||!hasSrc)return;
+  pend=true;requestAnimationFrame(()=>{pend=false;renderPreview();});
+}
+let tickId=0;
+function tick(){
+  tickId=0;
+  if(!hasSrc||!isVideo||exporting)return;
+  renderPreview();updSeek();
+  if(!video.paused&&!video.ended)tickId=requestAnimationFrame(tick);
+}
+function startTick(){if(!tickId)tickId=requestAnimationFrame(tick);}
+
+/* ---------- Load files ---------- */
+async function loadFile(f){
+  if(!f)return;
+  const isImg=f.type.startsWith('image/')||/\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(f.name||'');
+  const isVid=f.type.startsWith('video/')||/\.(mp4|mov|webm|mkv|m4v)$/i.test(f.name||'');
+  if(!isImg&&!isVid){toast('Format nggak didukung. Pakai foto atau video.');return;}
+  setBusy(true,'Membuka file…');
+  try{
+    video.pause();if(curURL){URL.revokeObjectURL(curURL);curURL=null;}
+    if(isImg&&!isVid){
+      let b=null;
+      try{b=await createImageBitmap(f);}
+      catch(e){
+        const url=URL.createObjectURL(f);
+        b=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('Gagal membaca gambar (format HEIC mungkin nggak didukung browser ini).'));im.src=url;});
+      }
+      bmp=b;isVideo=false;srcW=b.width;srcH=b.height;texDirty=true;
+      $('#vbar').style.display='none';$('#vidOpts').style.display='none';
+      $('#expVid').style.display='none';setBtn('#expImg','save','Simpan Foto HD');
+    }else{
+      curURL=URL.createObjectURL(f);
+      video.src=curURL;video.loop=true;video.muted=true;
+      await new Promise((res,rej)=>{
+        video.onloadedmetadata=()=>res();
+        video.onerror=()=>rej(new Error('Video nggak bisa dibuka (codec mungkin nggak didukung).'));
+      });
+      await new Promise(res=>{if(video.readyState>=2)res();else{video.onloadeddata=()=>res();setTimeout(res,2500);}});
+      bmp=null;isVideo=true;srcW=video.videoWidth;srcH=video.videoHeight;
+      $('#vbar').style.display='flex';$('#vidOpts').style.display='grid';
+      $('#expVid').style.display='inline-flex';setBtn('#expImg','camera','Simpan frame ini (foto)');
+      setBtn('#muteBtn','mute');
+    }
+    hasSrc=true;
+    $('#drop').style.display='none';$('#viewer').style.display='block';
+    lastDimKey='';
+    if(firstLoad){firstLoad=false;applyPreset('HD+');}
+    renderPreview();
+    if(isVideo){try{await video.play();}catch(e){}updPlayBtn();startTick();}
+  }catch(e){toast(e.message||'Gagal membuka file');console.error(e);}
+  finally{setBusy(false);}
+}
+$('#file').addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value='';});
+$('#openBtn').addEventListener('click',()=>$('#file').click());
+$('#drop').addEventListener('click',()=>$('#file').click());
+
+/* drag & drop + paste */
+const ovl=$('#ovl');let dragN=0;
+window.addEventListener('dragenter',e=>{e.preventDefault();dragN++;ovl.classList.add('show');});
+window.addEventListener('dragleave',e=>{e.preventDefault();dragN=Math.max(0,dragN-1);if(!dragN)ovl.classList.remove('show');});
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>{e.preventDefault();dragN=0;ovl.classList.remove('show');const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)loadFile(f);});
+window.addEventListener('paste',e=>{
+  const items=(e.clipboardData&&e.clipboardData.files)||[];
+  if(items.length)loadFile(items[0]);
+});
+
+/* ---------- Video controls ---------- */
+const fmtT=s=>{s=Math.max(0,s||0);const m=Math.floor(s/60),x=Math.floor(s%60);return m+':'+(x<10?'0':'')+x;};
+function updSeek(){
+  if(!isVideo||!video.duration)return;
+  if(!seekDrag)$('#seek').value=Math.round(video.currentTime/video.duration*1000);
+  $('#tm').textContent=fmtT(video.currentTime)+' / '+fmtT(video.duration);
+}
+function updPlayBtn(){setBtn('#playBtn',video.paused?'play':'pause');}
+let seekDrag=false;
+$('#playBtn').addEventListener('click',()=>{if(video.paused)video.play();else video.pause();});
+$('#muteBtn').addEventListener('click',()=>{video.muted=!video.muted;setBtn('#muteBtn',video.muted?'mute':'vol');});
+$('#seek').addEventListener('input',e=>{seekDrag=true;if(video.duration)video.currentTime=e.target.value/1000*video.duration;});
+$('#seek').addEventListener('change',()=>{seekDrag=false;});
+video.addEventListener('play',()=>{updPlayBtn();startTick();});
+video.addEventListener('pause',()=>{updPlayBtn();schedule();});
+video.addEventListener('seeked',()=>{schedule();updSeek();});
+video.addEventListener('loadeddata',()=>schedule());
+video.addEventListener('timeupdate',updSeek);
+
+/* ---------- Controls ---------- */
+$('#scaleSel').addEventListener('change',e=>{state.scale=e.target.value;setActive(null);lastDimKey='';schedule();});
+$('#filterSel').addEventListener('change',e=>{state.filter=e.target.value;schedule();});
+$('#rotL').addEventListener('click',()=>{state.rot=(state.rot+3)%4;lastDimKey='';schedule();});
+$('#rotR').addEventListener('click',()=>{state.rot=(state.rot+1)%4;lastDimKey='';schedule();});
+$('#flipH').addEventListener('click',()=>{state.fh^=1;schedule();});
+$('#flipV').addEventListener('click',()=>{state.fv^=1;schedule();});
+$('#fmtSel').addEventListener('change',e=>state.fmt=e.target.value);
+$('#qSel').addEventListener('change',e=>state.q=+e.target.value);
+$('#mbSel').addEventListener('change',e=>state.mbps=+e.target.value);
+$('#fpsSel').addEventListener('change',e=>state.fps=+e.target.value);
+$('#resetBtn').addEventListener('click',()=>{
+  state.rot=0;state.fh=0;state.fv=0;state.scale='1';state.filter='1';syncSelects();
+  setParams(null);setActive('Asli');lastDimKey='';schedule();toast('Semua pengaturan direset');
+});
+$('#viewBtn').addEventListener('click',()=>{
+  state.view=state.view==='fit'?'full':'fit';
+  setBtn('#viewBtn',state.view==='fit'?'zoom':'minimize',state.view==='fit'?'1:1':'Fit');
+  lastDimKey='';schedule();
+});
+$('#cmpBtn').addEventListener('click',()=>{
+  state.cmp=!state.cmp;
+  $('#cmpBtn').classList.toggle('on',state.cmp);
+  stageEl.classList.toggle('cmpon',state.cmp);
+  $('#hl').style.left=(state.split*100)+'%';
+  schedule();
+});
+let dragging=false;
+function moveSplit(e){
+  const r=stageEl.getBoundingClientRect();
+  state.split=clamp((e.clientX-r.left)/r.width,0.02,0.98);
+  $('#hl').style.left=(state.split*100)+'%';
+  schedule();
+}
+stageEl.addEventListener('pointerdown',e=>{if(!state.cmp)return;dragging=true;stageEl.setPointerCapture(e.pointerId);moveSplit(e);});
+stageEl.addEventListener('pointermove',e=>{if(dragging)moveSplit(e);});
+stageEl.addEventListener('pointerup',()=>dragging=false);
+stageEl.addEventListener('pointercancel',()=>dragging=false);
+const hold=$('#holdBtn');
+const setHold=v=>{state.hold=v;schedule();};
+hold.addEventListener('pointerdown',e=>{e.preventDefault();setHold(true);});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>hold.addEventListener(ev,()=>{if(state.hold)setHold(false);}));
+window.addEventListener('resize',()=>{lastDimKey='';schedule();});
+
+/* ---------- Auto enhance ---------- */
+$('#autoBtn').addEventListener('click',()=>{
+  if(!hasSrc){toast('Buka foto/video dulu');return;}
+  const W=96,H=Math.max(1,Math.round(96*srcH/srcW));
+  const c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d',{willReadFrequently:true});
+  try{x.drawImage(isVideo?video:bmp,0,0,W,H);}catch(e){toast('Gagal analisa gambar');return;}
+  const d=x.getImageData(0,0,W,H).data;
+  const hist=new Uint32Array(256);let sum=0,sat=0;const n=W*H;
+  for(let i=0;i<d.length;i+=4){
+    const r=d[i],g=d[i+1],b=d[i+2];
+    const l=Math.round(.2126*r+.7152*g+.0722*b);hist[l]++;sum+=l;
+    sat+=(Math.max(r,g,b)-Math.min(r,g,b))/255;
+  }
+  const mean=sum/n/255;sat/=n;
+  let acc=0,p2=0,p98=255;
+  for(let i=0;i<256;i++){acc+=hist[i];if(acc>=n*.02){p2=i;break;}}
+  acc=0;for(let i=0;i<256;i++){acc+=hist[i];if(acc>=n*.98){p98=i;break;}}
+  const rng=(p98-p2)/255;
+  const o={sharp:1.0,thr:.02,tex:.35,clarity:.55,dn:.25,
+    exp:+clamp(Math.log2(.46/Math.max(mean,.03))*.55,-.8,1).toFixed(2),
+    con:+clamp((.85-rng)*.5,-.05,.3).toFixed(2),
+    sh:mean<.38?.3:.12,hi:p98>245?-.25:-.05,
+    vib:sat<.22?.35:.18,sat:.04};
+  state.scale='2';syncSelects();setParams(o);setActive(null);schedule();
+  toast('Auto-enhance diterapkan');
+});
+
+/* ---------- Export result modal ---------- */
+let modalURL=null;
+function showResult(blob,kind,info){
+  if(modalURL)URL.revokeObjectURL(modalURL);
+  modalURL=URL.createObjectURL(blob);
+  const ext=(blob.type.split('/')[1]||'bin').split(';')[0].replace('jpeg','jpg').replace('x-matroska','mkv');
+  const name='HD-Enhanced-'+Date.now()+'.'+ext;
+  $('#mcontent').innerHTML=kind==='image'?'<img alt="hasil">':'<video controls playsinline loop></video>';
+  const el=$('#mcontent').firstChild;el.src=modalURL;
+  if(kind==='video'){el.muted=true;el.play().catch(()=>{});}
+  $('#minfo').textContent=info+' • '+(blob.size/1048576).toFixed(2)+' MB';
+  const dl=$('#mdl');dl.href=modalURL;dl.download=name;
+  const sb=$('#mshare');sb.style.display='none';
+  try{
+    const file=new File([blob],name,{type:blob.type});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      sb.style.display='inline-flex';
+      sb.onclick=()=>navigator.share({files:[file]}).catch(()=>{});
+    }
+  }catch(e){}
+  $('#modal').classList.add('show');
+}
+$('#mclose').addEventListener('click',()=>{$('#modal').classList.remove('show');$('#mcontent').innerHTML='';});
+
+/* ---------- Export image ---------- */
+$('#expImg').addEventListener('click',async()=>{
+  if(!hasSrc){toast('Buka foto/video dulu');return;}
+  if(exporting)return;
+  const o=calcOut();
+  setBusy(true,'Memproses '+o.w+'×'+o.h+'…');
+  await sleep(40);
+  try{
+    if(!renderFrame(o.w,o.h,{split:-1,seed:0}))throw new Error('Frame belum siap, coba lagi.');
+    const mime={png:'image/png',jpg:'image/jpeg',webp:'image/webp'}[state.fmt];
+    const blob=await new Promise(r=>cv.toBlob(r,mime,state.q));
+    if(!blob)throw new Error('Gagal membuat gambar. Resolusi mungkin terlalu besar buat perangkat ini, turunin resolusinya.');
+    showResult(blob,'image',o.w+'×'+o.h+' px');
+  }catch(e){toast(e.message);console.error(e);}
+  finally{setBusy(false);schedule();}
+});
+
+/* ---------- Export video ---------- */
+let aCtx=null,aSrc=null,aDest=null,cancelFlag=false,endRes=null;
+function setupAudio(){
+  try{
+    if(!aCtx){
+      aCtx=new(window.AudioContext||window.webkitAudioContext)();
+      aSrc=aCtx.createMediaElementSource(video);
+      aDest=aCtx.createMediaStreamDestination();
+    }
+    if(aCtx.state==='suspended')aCtx.resume();
+    try{aSrc.disconnect();}catch(e){}
+    aSrc.connect(aDest);
+    return aDest.stream;
+  }catch(e){return null;}
+}
+function restoreAudio(){try{if(aSrc){aSrc.disconnect();aSrc.connect(aCtx.destination);}}catch(e){}}
+function waitEvt(el,ev,ms){return new Promise(res=>{let d=false;const f=()=>{if(!d){d=true;res();}};el.addEventListener(ev,f,{once:true});setTimeout(f,ms);});}
+function setProg(p){$('#progBar').style.width=Math.round(clamp(p,0,1)*100)+'%';}
+$('#expCancel').addEventListener('click',()=>{cancelFlag=true;if(endRes)endRes();});
+
+$('#expVid').addEventListener('click',async()=>{
+  if(!hasSrc||!isVideo||exporting)return;
+  if(typeof MediaRecorder==='undefined'||!cv.captureStream){toast('Browser ini nggak support ekspor video. Pakai Chrome/Edge/Safari terbaru.');return;}
+  const o=calcOut();
+  const cands=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  const mime=cands.find(m=>MediaRecorder.isTypeSupported(m));
+  if(!mime){toast('Codec video nggak tersedia di perangkat ini.');return;}
+  exporting=true;cancelFlag=false;
+  const prevMuted=video.muted;
+  $('#expVid').style.display='none';$('#expImg').style.display='none';$('#expCancel').style.display='inline-flex';
+  $('#prog').style.display='block';setProg(0);
+  try{
+    video.pause();video.loop=false;
+    video.currentTime=0;await waitEvt(video,'seeked',1200);
+    video.muted=false;
+    if(!renderFrame(o.w,o.h,{split:-1}))throw new Error('Frame video belum siap.');
+    const stream=cv.captureStream(state.fps);
+    const as=setupAudio();
+    if(as)as.getAudioTracks().forEach(t=>stream.addTrack(t));
+    const chunks=[];
+    const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:state.mbps*1e6});
+    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+    const stopped=new Promise(r=>rec.onstop=r);
+    rec.start(500);
+    let fin=false;
+    const loop=()=>{
+      if(fin)return;
+      renderFrame(o.w,o.h,{split:-1,seed:Math.floor(video.currentTime*60)});
+      setProg(video.duration?video.currentTime/video.duration:0);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+    await video.play();
+    await new Promise(res=>{endRes=res;video.onended=res;});
+    video.onended=null;endRes=null;
+    await sleep(250);
+    fin=true;rec.stop();await stopped;
+    stream.getTracks().forEach(t=>t.stop());
+    if(!cancelFlag){
+      const blob=new Blob(chunks,{type:mime.split(';')[0]});
+      showResult(blob,'video',o.w+'×'+o.h+' • '+state.fps+' fps • '+state.mbps+' Mbps');
+    }else toast('Ekspor dibatalkan');
+  }catch(e){toast(e.message||'Ekspor gagal');console.error(e);}
+  finally{
+    exporting=false;video.pause();video.onended=null;
+    video.loop=true;video.muted=prevMuted;restoreAudio();
+    try{video.currentTime=0;}catch(e){}
+    $('#expVid').style.display='inline-flex';$('#expImg').style.display='inline-flex';
+    $('#expCancel').style.display='none';$('#prog').style.display='none';
+    updPlayBtn();lastDimKey='';schedule();
+  }
+});
+
+/* initial */
+setActive(null);
+})();
+</script>
+</body>
+</html>
