@@ -1262,6 +1262,7 @@ const IC=n=>'<svg class="i"><use href="#i-'+n+'"/></svg>';
 const setBtn=(sel,icon,label)=>{$(sel).innerHTML=IC(icon)+(label?label:'');};
 
 /* ---------- Slider config ---------- */
+Object.assign(KD,{blur:'Bikin foto jadi lembut. Pelan-pelan aja, 10 sampai 20 persen udah kerasa.',glow:'Bagian terang berpendar halus, kesan mimpi atau lampu kota.',ca:'Warna merah dan biru bergeser ke tepi, kayak lensa murah.',cn:'Bintik warna acak ala sensor kamera lawas.',leak:'Cahaya oranye bocor dari sudut, khas kamera film bocor.',stamp:'Angka tanggal oranye di pojok kanan bawah, diambil dari tanggal file.',pix:'Gambar dipecah jadi kotak besar, ala grafik game jadul.',post:'Jumlah warna dikurangi sampai kelihatan berundak, ala 8-bit.',dith:'Pola titik halus buat menyamarkan transisi warna berundak.',scan:'Garis horizontal tipis ala layar CRT atau TV tabung.'});
 const GROUPS=[
  {title:'Detail & Ketajaman',ic:'detail',open:true,items:[
   {k:'sharp',l:'Ketajaman (Sharpen)',min:0,max:3,step:.01,def:0},
@@ -1292,7 +1293,18 @@ const GROUPS=[
   {k:'sepia',l:'Sepia',min:0,max:1,step:.01,def:0},
   {k:'fade',l:'Fade / Matte',min:0,max:1,step:.01,def:0},
   {k:'vig',l:'Vignette (−putih / +gelap)',min:-1,max:1,step:.01,def:0},
-  {k:'grain',l:'Grain film',min:0,max:1,step:.01,def:0}]}
+  {k:'grain',l:'Grain film',min:0,max:1,step:.01,def:0}]},
+ {title:'Lo-fi & Retro',ic:'fx',open:false,items:[
+  {k:'blur',l:'Blur lembut',min:0,max:1,step:.01,def:0},
+  {k:'glow',l:'Glow / bloom',min:0,max:1,step:.01,def:0},
+  {k:'ca',l:'Geser warna RGB (chromatic)',min:0,max:1,step:.01,def:0},
+  {k:'cn',l:'Noise warna (kamera burik)',min:0,max:1,step:.01,def:0},
+  {k:'leak',l:'Light leak (kamera bocor)',min:0,max:1,step:.01,def:0},
+  {k:'stamp',l:'Cap tanggal kamera',min:0,max:1,step:.01,def:0},
+  {k:'pix',l:'Pixelate (grafik jadul)',min:0,max:1,step:.01,def:0},
+  {k:'post',l:'Warna terbatas (8-bit)',min:0,max:1,step:.01,def:0},
+  {k:'dith',l:'Dither',min:0,max:1,step:.01,def:0},
+  {k:'scan',l:'Scanline CRT',min:0,max:1,step:.01,def:0}]}
 ];
 const PRESETS={
  'Asli':{_scale:'1'},
@@ -1307,12 +1319,20 @@ const PRESETS={
  'Dingin':{sharp:.6,clarity:.3,temp:-.3,sat:.05,_scale:'2'},
  'B&W':{sharp:.9,clarity:.6,bw:1,con:.25,grain:.2,_scale:'2'},
  'Matte':{sharp:.5,fade:.4,con:-.05,sat:-.1,vib:.1,_scale:'2'},
- 'Malam':{sharp:.5,clarity:.3,exp:.6,sh:.5,hi:-.3,dn:.6,vib:.2,_scale:'2'}
+ 'Malam':{sharp:.5,clarity:.3,exp:.6,sh:.5,hi:-.3,dn:.6,vib:.2,_scale:'2'},
+ 'Kamera Burik':{blur:.16,grain:.5,cn:.3,fade:.4,vig:.55,ca:.25,leak:.3,stamp:1,sat:-.12,temp:.18,con:-.08,_scale:'2'},
+ 'Sekali Pakai':{blur:.06,grain:.35,cn:.15,con:.22,vig:.4,leak:.45,stamp:1,temp:.22,sat:.1,hi:-.1,fade:.15,ca:.1,_scale:'2'},
+ 'Foto Lawas':{sepia:.55,fade:.5,vig:.55,blur:.14,grain:.6,cn:.2,sat:-.2,con:-.05,_scale:'2'},
+ 'Grafik Jadul':{pix:.55,post:.55,dith:.6,sat:.15,con:.15,_scale:'1'},
+ 'CRT TV':{scan:.65,ca:.4,blur:.1,vig:.5,glow:.35,sat:.2,con:.12,cn:.12,_scale:'2'},
+ 'VHS':{ca:.55,blur:.2,cn:.4,scan:.3,fade:.3,grain:.3,sat:.15,temp:-.05,vig:.25,_scale:'2'},
+ 'Dreamy Blur':{blur:.38,glow:.65,fade:.2,sat:.1,vib:.15,hi:-.1,_scale:'2'}
 };
 
 const KEYS=[],P={},UI={};
 GROUPS.forEach(g=>g.items.forEach(i=>KEYS.push(i.k)));
 const state={scale:'2',filter:'1',rot:0,fh:0,fv:0,fmt:'jpg',q:.95,mbps:12,fps:30,view:'fit',cmp:false,split:.5,hold:false,crop:{x:0,y:0,w:1,h:1},cropEdit:false,cropRatio:null,trim:{s:0,e:1},wm:{on:false,text:'',pos:'br',size:.25,op:.85,color:'#ffffff',bold:true}};
+function stampChars(){const d=(window.__stampDate&&window.__stampDate())||new Date(),p=n=>String(n).padStart(2,'0'),y=p(d.getFullYear()%100),m=p(d.getMonth()+1),da=p(d.getDate());return [-2,+y[0],+y[1],-1,+m[0],+m[1],-1,+da[0],+da[1]];}
 function effCrop(){return state.cropEdit?{x:0,y:0,w:1,h:1}:state.crop;}
 var wmTex=null,wmReady=false,wmAsp=4;
 
@@ -1412,14 +1432,36 @@ uniform float u_sharp,u_radius,u_thr,u_tex,u_clarity,u_clrad,u_dehaze,u_dn;
 uniform float u_exp,u_bri,u_con,u_hi,u_sh,u_wh,u_bl,u_gam;
 uniform float u_sat,u_vib,u_temp,u_tint,u_hue;
 uniform float u_bw,u_sepia,u_fade,u_vig,u_grain;
+uniform float u_blur,u_glow,u_ca,u_pix,u_post,u_dith,u_scan,u_leak,u_cn,u_stamp;
+uniform float u_ch[9];
 uniform sampler2D u_wm;uniform vec4 u_wmR;uniform float u_wmA;
 out vec4 outColor;
 const vec3 LW=vec3(0.2126,0.7152,0.0722);
 float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 vec3 S(vec2 uv,float lod){return textureLod(u_img,uv,lod).rgb;}
+vec3 blur12(vec2 uv,float r){vec2 px=1.0/u_out;float lod=max(0.0,log2(max(r,1.0)*0.55));vec3 a=vec3(0.0);
+  for(int i=0;i<12;i++){float f=float(i)+0.5;float an=f*2.39996;float rd=sqrt(f/12.0)*r;a+=S(uv+vec2(cos(an),sin(an))*rd*px,lod);}return a/12.0;}
+float bayer(vec2 p){int x=int(mod(p.x,4.0)),y=int(mod(p.y,4.0));int m[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return (float(m[x+y*4])+0.5)/16.0;}
+bool rc(vec2 p,vec4 r){return p.x>=r.x&&p.x<=r.z&&p.y>=r.y&&p.y<=r.w;}
+float digit(vec2 p,float d){
+  if(d<-1.5)return rc(p,vec4(.42,.5,.58,1.0))?1.0:0.0;
+  if(d<-0.5)return 0.0;
+  int n=int(d+0.5);int m=n==0?63:n==1?6:n==2?91:n==3?79:n==4?102:n==5?109:n==6?125:n==7?7:n==8?127:111;
+  float o=0.0;
+  if((m&1)!=0&&rc(p,vec4(.14,.84,.86,1.0)))o=1.0;
+  if((m&2)!=0&&rc(p,vec4(.76,.52,.92,.94)))o=1.0;
+  if((m&4)!=0&&rc(p,vec4(.76,.06,.92,.48)))o=1.0;
+  if((m&8)!=0&&rc(p,vec4(.14,0.0,.86,.16)))o=1.0;
+  if((m&16)!=0&&rc(p,vec4(.08,.06,.24,.48)))o=1.0;
+  if((m&32)!=0&&rc(p,vec4(.08,.52,.24,.94)))o=1.0;
+  if((m&64)!=0&&rc(p,vec4(.14,.42,.86,.58)))o=1.0;
+  return o;}
 void main(){
   vec2 px=1.0/u_out;
+  float mx=max(u_out.x,u_out.y);
   vec2 uv=gl_FragCoord.xy*px;
+  float bs=1.0;
+  if(u_pix>0.001){bs=max(1.0,floor(u_pix*u_pix*0.035*mx));vec2 cl=floor(gl_FragCoord.xy/bs);uv=(cl*bs+0.5*bs)*px;}
   vec3 c0=S(uv,0.0);
   if(uv.x<u_split){outColor=vec4(c0,1.0);return;}
   vec3 c=c0;
@@ -1488,6 +1530,15 @@ void main(){
     c=c*cs2+cross(k,c)*sn+k*dot(k,c)*(1.0-cs2);
   }
 
+  // --- blur + geser warna ---
+  if(u_blur>0.001||u_ca>0.001){
+    float br=pow(u_blur,1.5)*0.02*mx;
+    vec3 bl=u_blur>0.001?blur12(uv,br):c0;
+    c+=bl-c0;
+    if(u_ca>0.001){vec2 off=(uv-0.5)*u_ca*0.035;float lq=u_blur>0.001?max(0.0,log2(max(br,1.0)*0.55)):0.0;
+      c.r+=S(uv+off,lq).r-bl.r;c.b+=S(uv-off,lq).b-bl.b;}
+  }
+
   // --- efek ---
   lum=dot(c,LW);
   c=mix(c,vec3(lum),u_bw);
@@ -1502,6 +1553,25 @@ void main(){
   float lm=dot(c,LW);
   c+=n*u_grain*0.3*(1.0-abs(lm-0.5)*1.2);
 
+  // --- lo-fi dan retro ---
+  vec2 gcell=floor(gl_FragCoord.xy/max(1.0,u_scale*0.5));
+  if(u_glow>0.001){vec3 gb=blur12(uv,0.035*mx);c+=max(gb-0.45,0.0)*u_glow*1.5;}
+  if(u_leak>0.001){
+    float lk=smoothstep(1.0,0.0,length((uv-vec2(0.02,0.2))*vec2(1.0,1.5)));
+    c=1.0-(1.0-c)*(1.0-vec3(1.0,0.42,0.12)*lk*u_leak*0.85);
+    float l2=smoothstep(0.75,0.0,length((uv-vec2(1.0,0.95))*vec2(1.2,1.0)));
+    c=1.0-(1.0-c)*(1.0-vec3(0.9,0.2,0.35)*l2*u_leak*0.45);}
+  if(u_cn>0.001){vec3 nn=vec3(hash(gcell+u_seed+1.7),hash(gcell+u_seed+5.3),hash(gcell+u_seed+9.1))-0.5;c+=nn*u_cn*0.35;}
+  if(u_post>0.001||u_dith>0.001){
+    float lv=mix(255.0,3.0,pow(u_post,0.6));float dcs=max(bs,max(1.0,floor(mx/480.0)));
+    c+=(bayer(floor(gl_FragCoord.xy/dcs))-0.5)*u_dith*1.2/lv;
+    if(u_post>0.001)c=floor(c*lv+0.5)/lv;}
+  if(u_scan>0.001){float sl=max(3.0,floor(mx/240.0));float sc=0.5+0.5*cos(6.2832*gl_FragCoord.y/sl);c*=1.0-u_scan*0.45*sc;c*=1.0+u_scan*0.12;}
+  if(u_stamp>0.001){
+    float ht=0.034*mx,cw=ht*0.62,wt=9.0*cw,mg=0.035*mx;
+    vec2 fc=gl_FragCoord.xy-vec2(u_out.x-wt-mg,mg);
+    if(fc.x>=0.0&&fc.x<wt&&fc.y>=0.0&&fc.y<ht){float ci=floor(fc.x/cw);float mk=digit(vec2(fract(fc.x/cw),fc.y/ht),u_ch[int(ci)]);c=mix(c,vec3(1.0,0.52,0.1),mk*u_stamp*0.92);}}
+
   if(u_wmA>0.0){vec2 q=vec2((uv.x-u_wmR.x)/u_wmR.z,((1.0-uv.y)-u_wmR.y)/u_wmR.w);if(q.x>=0.0&&q.x<=1.0&&q.y>=0.0&&q.y<=1.0){vec4 t=textureLod(u_wm,q,0.0);c=mix(c,t.rgb,t.a*u_wmA);}}
   outColor=vec4(clamp(c,0.0,1.0),1.0);
 }`;
@@ -1514,7 +1584,7 @@ if(gl){
   try{
     progA=mkProg(FS_A);progB=mkProg(FS_B);
     locA=locs(progA,['u_tex','u_src','u_out','u_flip','u_filter','u_rot','u_down','u_crop']);
-    locB=locs(progB,['u_img','u_out','u_scale','u_split','u_seed','u_wm','u_wmR','u_wmA'].concat(KEYS.map(k=>'u_'+k)));
+    locB=locs(progB,['u_img','u_out','u_scale','u_split','u_seed','u_wm','u_wmR','u_wmA','u_ch'].concat(KEYS.map(k=>'u_'+k)));
     srcTex=gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D,srcTex);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -1610,6 +1680,7 @@ function renderFrame(w,h,opt){
   gl.uniform1f(locB.u_split,opt.split===undefined?-1:opt.split);
   gl.uniform1f(locB.u_seed,opt.seed||0);
   KEYS.forEach(k=>gl.uniform1f(locB['u_'+k],P[k]));
+  gl.uniform1fv(locB.u_ch,stampChars());
   const W_=state.wm,wmOn=wmReady&&W_.on&&W_.text;
   gl.uniform1f(locB.u_wmA,wmOn?W_.op:0);
   if(wmOn){const rw=W_.size,rh=rw*(w/h)/wmAsp,m=.03,ps=W_.pos,asp=w/h;
@@ -1964,7 +2035,14 @@ const PM={
  'Dingin':['snow','Nuansa sejuk dan segar'],
  'B&W':['contrast','Hitam putih klasik'],
  'Matte':['layers','Lembut ala foto vintage'],
- 'Malam':['moon','Cerahkan foto yang gelap']
+ 'Malam':['moon','Cerahkan foto yang gelap'],
+ 'Kamera Burik':['film','Lembut, bocor, plus cap tanggal'],
+ 'Sekali Pakai':['flame','Kamera disposable dengan flash'],
+ 'Foto Lawas':['layers','Pudar, sepia, dan berbintik'],
+ 'Grafik Jadul':['gem','Kotak-kotak ala game lawas'],
+ 'CRT TV':['contrast','Layar tabung dengan scanline'],
+ 'VHS':['bolt','Kaset video yang goyang warnanya'],
+ 'Dreamy Blur':['moon','Berpendar lembut seperti mimpi']
 };
 const pcards=$('#pcards');
 function onPresetChange(){
@@ -2280,7 +2358,7 @@ function maxStageH(){
 function shine(){const s=$('#shine');if(!s||REDUCED)return;s.classList.remove('go');void s.offsetWidth;s.classList.add('go');}
 
 /* ---------- Look-book (thumbnail asli) ---------- */
-const PG=[['Perbaikan kualitas',['HD','HD+','Ultra HD+','Natural','Potret','Malam']],['Gaya warna',['Cinematic','Vivid','Hangat','Dingin','B&W','Matte']]];
+const PG=[['Perbaikan kualitas',['HD','HD+','Ultra HD+','Natural','Potret','Malam']],['Gaya warna',['Cinematic','Vivid','Hangat','Dingin','B&W','Matte']],['Retro dan Lo-fi',['Kamera Burik','Sekali Pakai','Foto Lawas','Grafik Jadul','CRT TV','VHS','Dreamy Blur']]];
 const MY=[];
 (function(){try{const a=JSON.parse(LS.get('mystyles','[]'));if(Array.isArray(a))a.forEach(x=>{if(x&&x.id&&x.p)MY.push(x);});}catch(e){}})();
 const saveMY=()=>LS.set('mystyles',JSON.stringify(MY));
@@ -2912,6 +2990,7 @@ window.__addFiles=async fs=>{
 };
 loadFile=function(f){return window.__addFiles([f]);};
 window.__curFile=()=>items[cur]&&items[cur].file;
+window.__stampDate=()=>{const f=items[cur]&&items[cur].file;return f&&f.lastModified?new Date(f.lastModified):new Date();};
 const sameLook=()=>{if(cur<0||!hasSrc)return;const base=JSON.parse(snap());items.forEach((it,i)=>{if(i===cur)return;const o=it.snap?JSON.parse(it.snap):Object.assign({},base,{r:0,h:0,v:0,cr:{x:0,y:0,w:1,h:1}});['P','sc','fl','pr','st'].forEach(k=>o[k]=base[k]);it.snap=JSON.stringify(o);});toast('Tampilan ini disamakan ke '+(items.length-1)+' foto lain.');};
 const saveAll=()=>{if(exporting||loading)return;if(cur>=0)items[cur].snap=snap();const base=snap(),im=items.filter(t=>isImg(t.file));
   runBatch(im.map(t=>t.file),im.map(t=>t.snap||base));};
@@ -3114,17 +3193,6 @@ window.addEventListener('keydown',e=>{
   if(e.key.toLowerCase()==='i'&&!e.ctrlKey&&!e.metaKey&&!/^(INPUT|SELECT|TEXTAREA)$/.test((e.target.tagName||''))&&$('#modal')&&!$('#modal').classList.contains('show')){e.preventDefault();openInsp();}
 },true);
 const ib=mk('button','btn sm',IC('zoom')+'Inspeksi');ib.type='button';ib.onclick=openInsp;document.querySelector('.toolbar').appendChild(ib);
-
-/* ---------- Gaya saya ---------- */
-const LS='hd_mystyles',ld=()=>{try{return JSON.parse(localStorage.getItem(LS))||[];}catch(e){return [];}},sv=a=>{try{localStorage.setItem(LS,JSON.stringify(a));}catch(e){toast('Penyimpanan HP penuh, gaya nggak kesimpan.');}};
-const sp=$('.pane[data-p="style"]'),ms=mk('div','sec','<div class="sech"><h4>Gaya saya</h4><button class="btn sm" type="button">Simpan gaya ini</button></div><div class="mychips"></div><p class="hint">Disimpan di HP lu. Tap nama buat pakai, × buat hapus.</p>');
-sp.prepend(ms);const chips=ms.querySelector('.mychips');
-function rdr(){const a=ld();chips.textContent='';if(!a.length){chips.innerHTML='<span class="hint">Belum ada. Atur tampilan dulu, lalu simpan.</span>';return;}
-  a.forEach((it,i)=>{const b=mk('span','btn sm mychip');const n=mk('span',null,'');n.textContent=it.n;n.onclick=()=>{if(!hasSrc){toast('Buka foto dulu.');return;}const o=JSON.parse(snap());['P','sc','fl','pr','st'].forEach(k=>o[k]=it.l[k]);restore(JSON.stringify(o));histMark();toast('Gaya "'+it.n+'" dipakai.');};
-    const x=mk('span','x','×');x.setAttribute('aria-label','Hapus gaya');x.onclick=e=>{e.stopPropagation();const l=ld();l.splice(i,1);sv(l);rdr();};b.append(n,x);chips.appendChild(b);});}
-ms.querySelector('.sech .btn').onclick=()=>{if(!hasSrc){toast('Buka foto dulu.');return;}const l=ld();if(l.length>=12){toast('Maksimal 12 gaya. Hapus satu dulu.');return;}
-  const nm=(prompt('Nama gaya ini?','Gaya '+(l.length+1))||'').trim().slice(0,24);if(!nm)return;const o=JSON.parse(snap());l.push({n:nm,l:{P:o.P,sc:o.sc,fl:o.fl,pr:o.pr,st:o.st}});sv(l);rdr();toast('Gaya "'+nm+'" disimpan.');};
-rdr();
 
 /* ---------- Kompres ke ukuran tertentu ---------- */
 const sv2=$('.pane[data-p="save"]'),cz=mk('div','sec','<div class="sech"><h4>Kompres ke ukuran tertentu</h4></div><p class="hint">Buat upload yang ada batas ukurannya. Hasil JPG, kualitas diturunkan seperlunya.</p><div class="sizes"></div>');
